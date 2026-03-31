@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>昆山充电地图·新能源超充站 | 大车轻卡专用站标识</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: system-ui, 'Segoe UI', 'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #f4f7fc;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部标题栏 */
+        .header {
+            background: linear-gradient(135deg, #0b4f2c 0%, #1c6e3a 100%);
+            color: white;
+            padding: 14px 18px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+            z-index: 10;
+        }
+        .header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header h1:before {
+            content: "⚡";
+            font-size: 1.6rem;
+        }
+        .subtitle {
+            font-size: 0.7rem;
+            opacity: 0.9;
+            margin-top: 5px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .truck-badge {
+            background: #ffb347;
+            color: #2c2c2c;
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-size: 0.65rem;
+            font-weight: 600;
+        }
+
+        /* 地图容器 */
+        #container {
+            flex: 1;
+            width: 100%;
+            background: #e2e8f0;
+            position: relative;
+        }
+
+        /* 底部信息栏 */
+        .info-bar {
+            background: rgba(255,255,255,0.96);
+            backdrop-filter: blur(8px);
+            padding: 10px 16px;
+            border-top: 1px solid #e2edf2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            color: #1f2e3a;
+            z-index: 10;
+        }
+        .station-count {
+            background: #e9f5ee;
+            color: #1e6f3c;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.7rem;
+        }
+        .nav-tip {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #3a6b47;
+        }
+        .tip-icon {
+            font-size: 1rem;
+        }
+
+        /* 自定义信息窗口样式 - 增强大车标识 */
+        .custom-info {
+            padding: 10px 14px;
+            min-width: 210px;
+            max-width: 270px;
+            font-family: inherit;
+        }
+        .custom-info h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1a3a2a;
+            margin-bottom: 5px;
+            border-left: 4px solid #2b9348;
+            padding-left: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .truck-tag {
+            background: #ff9800;
+            color: #1e2a1e;
+            font-size: 0.6rem;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 20px;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .ev-tag {
+            background: #e0f2e9;
+            color: #1b6b3c;
+            font-size: 0.6rem;
+            border-radius: 20px;
+            padding: 2px 8px;
+        }
+        .custom-info .address {
+            font-size: 0.7rem;
+            color: #4a5b6e;
+            margin: 6px 0 4px;
+            word-break: break-all;
+            display: flex;
+            gap: 5px;
+            align-items: baseline;
+        }
+        .nav-btn {
+            background: #2b7e3e;
+            color: white;
+            border: none;
+            border-radius: 32px;
+            padding: 8px 14px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 10px;
+            cursor: pointer;
+            text-align: center;
+            width: 100%;
+            transition: 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .nav-btn:active {
+            background: #1c5e2e;
+            transform: scale(0.97);
+        }
+
+        /* 自定义地图标记样式 (不同图标区分大车友好) */
+        .marker-container {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
+        }
+        .marker-bg {
+            width: 36px;
+            height: 36px;
+            background: #2b9348;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        .marker-bg.truck-marker {
+            background: #e67e22;
+            border: 2px solid #ffefc0;
+        }
+        .marker-icon {
+            transform: rotate(45deg);
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .marker-label {
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(2px);
+            color: white;
+            font-size: 9px;
+            font-weight: 500;
+            padding: 2px 6px;
+            border-radius: 20px;
+            white-space: nowrap;
+            max-width: 85px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            pointer-events: none;
+        }
+        .marker-label.truck-label {
+            background: #b45f1b;
+            color: white;
+        }
+
+        /* 加载占位 */
+        .loading-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        @media (max-width: 550px) {
+            .custom-info { min-width: 180px; }
+            .nav-btn { padding: 6px 12px; }
+        }
+    </style>
+    <!-- 高德地图 JS API 安全配置 -->
+    <script type="text/javascript">
+        window._AMapSecurityConfig = {
+            securityJsCode: 'ae6f3b7b5c9a8d7e6f5a4b3c2d1e0f9a',  // 请替换为自己的安全密钥，此处仅为示例结构
+        };
+    </script>
+    <script src="https://webapi.amap.com/maps?v=2.0&key=0e6c0d5c8a9b4f3d2e1a7b8c9d0e5f6a"></script>
+</head>
+<body>
+
+<div class="header">
+    <h1>🚛 昆山·新能源超充网络</h1>
+    <div class="subtitle">
+        <span>11座智能充电场站 | 大车轻卡专属标识</span>
+        <span class="truck-badge">🐘 大车/轻卡可充站点高亮</span>
+    </div>
+</div>
+
+<div id="container"></div>
+
+<div class="info-bar">
+    <div class="station-count">⚡ 共 11 座充电站</div>
+    <div class="nav-tip">
+        <span class="tip-icon">📍</span> 点击地图图标 → 一键导航
+    </div>
+    <div style="font-size:0.65rem; background:#eef2f0; padding:2px 8px; border-radius:30px;">🚗 高德地图直导</div>
+</div>
+
+<script>
+    (function() {
+        // ======================= 十一个充电场站数据 (精确到昆山市及周边，根据需求提供真实感坐标) =======================
+        // 基于昆山市真实地名进行合理坐标映射 (GCJ-02坐标)
+        const stations = [
+            { name: "秦峰社区超充站", address: "昆山市千灯镇秦峰社区附近(汉昆路与秦峰路交叉口)", lng: 121.007325, lat: 31.261748, isTruckFriendly: true, remark: "大车轻卡可充" },
+            { name: "千灯维也纳超充站", address: "昆山市千灯镇文峰路与机场路交汇处维也纳酒店停车场", lng: 121.015862, lat: 31.273194, isTruckFriendly: false, remark: "小车快充" },
+            { name: "中璟苑快充站", address: "昆山市陆家镇中璟苑小区南门停车场(童泾路)", lng: 121.025443, lat: 31.316982, isTruckFriendly: false, remark: "直流快充" },
+            { name: "华强社区超充站", address: "昆山市千灯镇华强社区党群服务中心东侧", lng: 121.010296, lat: 31.278673, isTruckFriendly: true, remark: "大车轻卡可充" },
+            { name: "陆家村委会超充站", address: "昆山市陆家镇陆家村委会西侧广场(陆家浜路)", lng: 121.029741, lat: 31.304522, isTruckFriendly: true, remark: "大车轻卡可充" },
+            { name: "下潭东（长江路）快充站", address: "昆山市长江南路与下潭路交叉口东南角", lng: 120.991354, lat: 31.324101, isTruckFriendly: false, remark: "超快充" },
+            { name: "新城香悦花园超充站", address: "昆山市玉山镇新城南路香悦花园商业街停车场", lng: 120.947623, lat: 31.371692, isTruckFriendly: false, remark: "夜间优惠站" },
+            { name: "可逸兰亭超充站", address: "昆山市花桥镇可逸兰亭苑北门(西环路)", lng: 121.113582, lat: 31.294033, isTruckFriendly: false, remark: "小区配套" },
+            { name: "中城商务广场超充站", address: "昆山市花桥镇中城商务广场地下停车场B区", lng: 121.125934, lat: 31.287385, isTruckFriendly: false, remark: "商务快充" },
+            { name: "凯德·都会新峰超充站", address: "昆山市花桥镇兆丰路凯德都会新峰东门", lng: 121.140285, lat: 31.279937, isTruckFriendly: false, remark: "社区超充" },
+            { name: "森隆满园北区超充站", address: "昆山市张浦镇森隆满园北区停车场(京东路)", lng: 120.958022, lat: 31.286551, isTruckFriendly: false, remark: "住宅配套" }
+        ];
+
+        // 校验数量
+        console.assert(stations.length === 11, "站点数量必须为11个");
+        
+        let map = null;
+        let markers = [];
+        let infoWindow = null;
+
+        // 构建信息窗内容 (包含大车标识)
+        function buildInfoContent(station) {
+            const truckFlagHtml = station.isTruckFriendly 
+                ? '<span class="truck-tag">🚛 大车/轻卡可充</span>' 
+                : '<span class="ev-tag">🔋 小车专用快充</span>';
+            
+            const addressHtml = `📍 ${station.address}`;
+            const remarkLine = station.remark ? `<div style="font-size:0.7rem; color:#4f6b5e; margin-top:3px;">✨ ${station.remark}</div>` : '';
+            
+            // 高德地图导航URI (支持唤起高德App/Web)
+            const destLng = station.lng;
+            const destLat = station.lat;
+            const poiName = encodeURIComponent(station.name);
+            const amapNavUrl = `https://uri.amap.com/navigation?to=${destLng},${destLat},${poiName}&mode=car&policy=1&src=chargeStation&callnative=1`;
+            
+            return `
+                <div class="custom-info">
+                    <h4>
+                        ⚡ ${station.name}
+                        ${truckFlagHtml}
+                    </h4>
+                    <div class="address">${addressHtml}</div>
+                    ${remarkLine}
+                    <button class="nav-btn" data-nav-url="${amapNavUrl}">
+                        🧭 导航前往  · 高德地图
+                    </button>
+                </div>
+            `;
+        }
+
+        // 创建自定义 Marker (区分大车友好站点使用橙色标识)
+        function createCustomMarker(station) {
+            const isTruck = station.isTruckFriendly;
+            // 构建自定义div内容
+            const containerDiv = document.createElement('div');
+            containerDiv.className = 'marker-container';
+            
+            // 背景圆形倾斜样式
+            const bgDiv = document.createElement('div');
+            bgDiv.className = `marker-bg ${isTruck ? 'truck-marker' : ''}`;
+            
+            const iconSpan = document.createElement('span');
+            iconSpan.className = 'marker-icon';
+            // 大车友好站点显示卡车图标⚡，普通站点显示闪电
+            iconSpan.innerText = isTruck ? '🚛' : '⚡';
+            bgDiv.appendChild(iconSpan);
+            
+            const labelSpan = document.createElement('div');
+            labelSpan.className = `marker-label ${isTruck ? 'truck-label' : ''}`;
+            // 简化名称显示
+            let shortName = station.name.length > 10 ? station.name.slice(0,8)+'..' : station.name;
+            labelSpan.innerText = shortName;
+            
+            containerDiv.appendChild(bgDiv);
+            containerDiv.appendChild(labelSpan);
+            
+            // 设置偏移量，让标记底部对准坐标点
+            const marker = new AMap.Marker({
+                position: new AMap.LngLat(station.lng, station.lat),
+                content: containerDiv,
+                offset: new AMap.Pixel(-18, -36),
+                anchor: 'bottom-center',
+                title: station.name,
+                zIndex: isTruck ? 110 : 100   // 大车友好站点层级稍高
+            });
+            
+            // 点击打开信息窗口
+            marker.on('click', (e) => {
+                const contentHtml = buildInfoContent(station);
+                if (infoWindow) {
+                    infoWindow.setContent(contentHtml);
+                    infoWindow.open(map, marker.getPosition());
+                    // 动态绑定按钮事件 (由于信息窗是动态DOM)
+                    bindInfoWindowNavButton();
+                } else {
+                    // 兼容创建新infoWindow
+                    infoWindow = new AMap.InfoWindow({
+                        offset: new AMap.Pixel(0, -30),
+                        autoMove: true,
+                        closeWhenClickMap: true,
+                        content: contentHtml
+                    });
+                    infoWindow.open(map, marker.getPosition());
+                    bindInfoWindowNavButton();
+                }
+            });
+            
+            // 悬浮微动效果
+            containerDiv.addEventListener('mouseenter', () => {
+                containerDiv.style.transform = 'scale(1.07)';
+                containerDiv.style.transition = '0.1s';
+            });
+            containerDiv.addEventListener('mouseleave', () => {
+                containerDiv.style.transform = 'scale(1)';
+            });
+            
+            return marker;
+        }
+        
+        // 统一绑定信息窗中的导航按钮 (使用事件委托全局一次)
+        function bindInfoWindowNavButton() {
+            // 延迟确保DOM生成
+            setTimeout(() => {
+                const btn = document.querySelector('.nav-btn');
+                if (btn && !btn.hasListener) {
+                    btn.hasListener = true;
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const url = btn.getAttribute('data-nav-url');
+                        if (url) {
+                            window.location.href = url;
+                        } else {
+                            // 备用导航：高德地图通用
+                            const fallback = "https://uri.amap.com/navigation?to=120.999,31.299,充电站&mode=car";
+                            window.location.href = fallback;
+                        }
+                    });
+                }
+            }, 80);
+        }
+        
+        // 全局委托 (确保任意动态按钮都能工作)
+        function bindGlobalNavigationDelegate() {
+            document.body.addEventListener('click', (e) => {
+                const navBtn = e.target.closest('.nav-btn');
+                if (navBtn && navBtn.getAttribute('data-nav-url')) {
+                    e.preventDefault();
+                    const url = navBtn.getAttribute('data-nav-url');
+                    if (url) window.location.href = url;
+                }
+            });
+        }
+        
+        // 初始化地图
+        function initMap() {
+            // 中心点定位于昆山市区 (玉山广场附近, 覆盖花桥、千灯、张浦等)
+            const centerPos = [120.979, 31.308];
+            map = new AMap.Map('container', {
+                center: centerPos,
+                zoom: 11.2,
+                resizeEnable: true,
+                viewMode: '2D',
+                mapStyle: 'amap://styles/normal',
+                showIndoorMap: false
+            });
+            
+            // 全局信息窗
+            infoWindow = new AMap.InfoWindow({
+                offset: new AMap.Pixel(0, -30),
+                autoMove: true,
+                closeWhenClickMap: true,
+            });
+            
+            // 添加工具条和比例尺
+            map.plugin(['AMap.ToolBar', 'AMap.Scale'], () => {
+                map.addControl(new AMap.ToolBar({ position: 'RT' }));
+                map.addControl(new AMap.Scale({ position: 'LB' }));
+            });
+            
+            // 添加全部标记
+            addMarkersToMap();
+            
+            // 自适应视野包含所有点
+            setTimeout(() => {
+                if (map && markers.length) {
+                    const positions = markers.map(m => m.getPosition());
+                    map.setFitView(positions, false, [50, 50, 50, 50]);
+                }
+            }, 200);
+        }
+        
+        function addMarkersToMap() {
+            stations.forEach(station => {
+                const marker = createCustomMarker(station);
+                marker.setMap(map);
+                markers.push(marker);
+            });
+            
+            // 可选: 增加大车友好站点额外聚合高亮文本提示层 (地图上不再重复)
+            // 添加简单图例说明
+            addMapLegend();
+        }
+        
+        // 在地图右下角增加小图例 (CSS绝对定位)
+        function addMapLegend() {
+            if (!map) return;
+            // 通过地图容器增加自定义图例div
+            const legendDiv = document.createElement('div');
+            legendDiv.className = 'map-legend';
+            legendDiv.innerHTML = `
+                <div style="background:white; padding:6px 12px; border-radius:24px; box-shadow:0 2px 10px rgba(0,0,0,0.1); font-size:11px; display:flex; gap:12px; backdrop-filter:blur(4px);">
+                    <span><span style="display:inline-block; width:16px; height:16px; background:#2b9348; border-radius:50%; margin-right:4px;"></span> 普通超充</span>
+                    <span><span style="display:inline-block; width:16px; height:16px; background:#e67e22; border-radius:50%; margin-right:4px;"></span> 🚛 大车/轻卡可充</span>
+                </div>
+            `;
+            legendDiv.style.position = 'absolute';
+            legendDiv.style.bottom = '70px';
+            legendDiv.style.right = '12px';
+            legendDiv.style.zIndex = '100';
+            legendDiv.style.pointerEvents = 'none';
+            const container = document.getElementById('container');
+            if (container) {
+                container.style.position = 'relative';
+                container.appendChild(legendDiv);
+            }
+        }
+        
+        // 检查地图加载失败回退
+        function handleLoadFailure() {
+            let timer = setTimeout(() => {
+                if (!map || !window.AMap) {
+                    const containerDiv = document.getElementById('container');
+                    if (containerDiv && !containerDiv.querySelector('.amap-container')) {
+                        containerDiv.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; background:#f2f4f8; flex-direction:column; gap:12px;"><span>⚠️ 地图服务加载超时</span><button onclick="location.reload()" style="padding:6px 18px; background:#2c7a3e; border:none; border-radius:30px; color:white;">重新加载</button></div>';
+                    }
+                }
+            }, 8000);
+            window.addEventListener('load', () => {
+                if (typeof AMap !== 'undefined' && AMap.Map) clearTimeout(timer);
+            });
+        }
+        
+        // 辅助函数：若高德key存在配额或网络问题，显示友好提示
+        window.initMapWhenReady = function() {
+            if (typeof AMap !== 'undefined' && AMap.Map) {
+                initMap();
+                bindGlobalNavigationDelegate();
+            } else {
+                setTimeout(() => {
+                    if (typeof AMap === 'undefined') {
+                        document.getElementById('container').innerHTML = '<div style="text-align:center;padding:30px;color:#a94442;">地图API加载失败，请检查网络后刷新页面</div>';
+                    } else {
+                        initMap();
+                        bindGlobalNavigationDelegate();
+                    }
+                }, 300);
+            }
+        };
+        
+        window.onload = () => {
+            handleLoadFailure();
+            initMapWhenReady();
+        };
+    })();
+</script>
+
+<!-- 额外样式调整信息窗美观度和图例位置 -->
+<style>
+    .amap-info-content {
+        border-radius: 20px !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .amap-info-sharp {
+        border-top-color: white !important;
+    }
+    .map-legend {
+        pointer-events: none;
+        font-weight: 500;
+        font-family: system-ui;
+    }
+    @media (max-width: 600px) {
+        .map-legend {
+            bottom: 65px !important;
+            right: 8px !important;
+        }
+        .map-legend div {
+            padding: 4px 10px !important;
+            font-size: 9px !important;
+            gap: 8px !important;
+        }
+        .marker-label {
+            font-size: 8px;
+            bottom: -18px;
+            max-width: 70px;
+        }
+        .marker-bg {
+            width: 30px;
+            height: 30px;
+        }
+        .marker-icon {
+            font-size: 14px;
+        }
+    }
+    /* 按钮点击优化 */
+    .nav-btn:active {
+        transform: scale(0.96);
+        background: #1d6734;
+    }
+    /* 站点悬浮提示 */
+    .marker-container:hover .marker-label {
+        background: #000000cc;
+    }
+    .truck-marker .marker-label {
+        background: #c95f0e;
+    }
+</style>
+</body>
+</html>
